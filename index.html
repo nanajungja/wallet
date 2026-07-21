@@ -14,8 +14,8 @@
     body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f5f5f5; color: #333; }
     .app { max-width: 480px; margin: 0 auto; padding: 16px; background: #fff; min-height: 100vh; }
     h1 { text-align: center; font-size: 1.5em; margin-bottom: 16px; }
-    .tabs { display: flex; margin-bottom: 16px; }
-    .tab-btn { flex: 1; padding: 12px; border: none; background: #eee; font-size: 16px; cursor: pointer; }
+    .tabs { display: flex; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn { flex: 1; padding: 12px; border: none; background: #eee; font-size: 16px; cursor: pointer; white-space: nowrap; }
     .tab-btn.active { background: #4CAF50; color: white; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
@@ -23,27 +23,29 @@
     .form-group { margin-bottom: 12px; }
     label { display: block; font-weight: bold; margin-bottom: 4px; }
     input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
-    
-    /* ปุ่มเลือกรายรับ/รายจ่าย (+B / -B) */
+    .datetime-wrapper { display: flex; align-items: center; gap: 8px; }
+    .datetime-wrapper input { flex: 1; }
+    .btn-now { background: #e0e0e0; border: none; border-radius: 8px; padding: 10px 12px; font-size: 16px; cursor: pointer; white-space: nowrap; }
+
     .type-toggle { display: flex; gap: 8px; }
     .type-btn { flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 12px; font-size: 20px; font-weight: bold; text-align: center; cursor: pointer; background: white; }
     .type-btn.income-selected { border-color: #4CAF50; background: #e8f5e9; color: #2e7d32; }
     .type-btn.expense-selected { border-color: #f44336; background: #ffebee; color: #c62828; }
 
-    /* หมวดหมู่ไอคอน */
     .category-icons { display: flex; flex-wrap: wrap; gap: 8px; }
     .cat-option { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 8px; border: 2px solid transparent; border-radius: 12px; cursor: pointer; font-size: 12px; text-align: center; }
     .cat-option.selected { border-color: #4CAF50; background: #e8f5e9; }
     .cat-option i { font-size: 28px; margin-bottom: 4px; }
 
-    /* ช่องทาง (เงินสด/บัตรเครดิต/โอน) */
     .payment-icons, .bank-icons { display: flex; flex-wrap: wrap; gap: 8px; }
     .pay-option, .bank-option { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 8px; border: 2px solid transparent; border-radius: 12px; cursor: pointer; font-size: 12px; text-align: center; }
     .pay-option.selected, .bank-option.selected { border-color: #2196F3; background: #e3f2fd; }
     .pay-option i, .bank-option i { font-size: 28px; margin-bottom: 4px; }
-    .bank-option .bank-code { font-weight: bold; font-size: 14px; }
+    .bank-option .bank-code { width: 36px; height: 36px; line-height: 36px; border-radius: 50%; color: white; font-weight: bold; font-size: 14px; text-align: center; margin-bottom: 4px; }
 
     button { background: #4CAF50; color: white; border: none; padding: 14px; border-radius: 8px; font-size: 18px; cursor: pointer; width: 100%; margin-top: 8px; }
+    .btn-danger { background: #ff5252; }
+    .btn-warning { background: #ff9800; }
 
     /* ปฏิทิน */
     .calendar { margin-top: 20px; }
@@ -58,7 +60,13 @@
     .day-records { margin-top: 16px; }
     .record-item { background: #fafafa; border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
     .record-item .details { flex: 1; }
-    .record-item img { max-width: 80px; max-height: 80px; border-radius: 6px; margin-left: 12px; }
+    .record-item img { max-width: 80px; max-height: 80px; border-radius: 6px; margin-left: 12px; cursor: pointer; }
+    .btn-delete { background: #ff5252; color: white; border: none; border-radius: 8px; padding: 8px 12px; font-size: 14px; cursor: pointer; margin-left: 8px; }
+
+    /* ตั้งค่า */
+    .settings-area { padding: 10px; }
+    .settings-area button { margin-bottom: 10px; }
+    .db-size { font-size: 14px; color: #666; margin-bottom: 16px; }
   </style>
 </head>
 <body>
@@ -68,13 +76,17 @@
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('add')">➕ เพิ่มรายการ</button>
     <button class="tab-btn" onclick="switchTab('calendar')">📅 ปฏิทิน</button>
+    <button class="tab-btn" onclick="switchTab('settings')">⚙️ ตั้งค่า</button>
   </div>
 
   <!-- Tab เพิ่มรายการ -->
   <div id="tab-add" class="tab-content active">
     <div class="form-group">
       <label>วันที่ / เวลา</label>
-      <input type="datetime-local" id="datetime" required>
+      <div class="datetime-wrapper">
+        <input type="datetime-local" id="datetime" required>
+        <button class="btn-now" onclick="setCurrentDateTime()">🕒 ตอนนี้</button>
+      </div>
     </div>
 
     <div class="form-group">
@@ -101,7 +113,7 @@
     </div>
 
     <div class="form-group" id="bankGroup">
-      <label>ธนาคาร (ถ้าโอน)</label>
+      <label>ธนาคาร</label>
       <div class="bank-icons" id="bankContainer"></div>
     </div>
 
@@ -130,10 +142,21 @@
     </div>
     <div class="day-records" id="dayRecords"></div>
   </div>
+
+  <!-- Tab ตั้งค่า -->
+  <div id="tab-settings" class="tab-content">
+    <div class="settings-area">
+      <h3>💾 สำรองข้อมูล</h3>
+      <button onclick="exportData()">📤 ส่งออกข้อมูลทั้งหมด</button>
+      <button onclick="document.getElementById('importFile').click()">📥 นำเข้าข้อมูล</button>
+      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importData(event)">
+      <div class="db-size" id="dbSize">กำลังคำนวณขนาดฐานข้อมูล...</div>
+    </div>
+  </div>
 </div>
 
 <script>
-  // ---------- ตั้งค่าหมวดหมู่ (เพิ่ม ลูก, ภรรยา, แอลกอฮอล์, จ่ายบัตร) ----------
+  // ---------- หมวดหมู่ ----------
   const categories = {
     expense: [
       { id: 'food', icon: '🍔', name: 'อาหาร' },
@@ -156,7 +179,6 @@
     ]
   };
 
-  // ธนาคาร (ไอคอน + ตัวย่อ)
   const banks = [
     { id: 'scb', code: 'SCB', name: 'ไทยพาณิชย์', color: '#4B2C7C' },
     { id: 'kbank', code: 'KBank', name: 'กสิกรไทย', color: '#1B8755' },
@@ -167,11 +189,10 @@
     { id: 'baac', code: 'BAAC', name: 'ธ.ก.ส.', color: '#3C8D2F' }
   ];
 
-  // ตัวแปรสถานะ
   let currentType = 'expense';
   let selectedCategory = categories.expense[0].id;
   let selectedPayment = 'cash';
-  let selectedBank = '';   // ถ้าไม่เลือก = ''
+  let selectedBank = '';
 
   // ---------- IndexedDB ----------
   const dbName = 'walletDB';
@@ -183,7 +204,7 @@
       db.createObjectStore('records', { keyPath: 'id', autoIncrement: true });
     }
   };
-  request.onsuccess = e => { db = e.target.result; renderCalendar(); };
+  request.onsuccess = e => { db = e.target.result; renderCalendar(); updateDbSize(); };
   request.onerror = e => console.error(e);
 
   function addRecord(record) {
@@ -195,17 +216,17 @@
       req.onerror = reject;
     });
   }
-  function getRecordsByDate(dateStr) {
-    return new Promise(resolve => {
-      const tx = db.transaction('records', 'readonly');
+
+  function deleteRecord(id) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('records', 'readwrite');
       const store = tx.objectStore('records');
-      const all = store.getAll();
-      all.onsuccess = () => {
-        const filtered = all.result.filter(r => r.date === dateStr);
-        resolve(filtered);
-      };
+      const req = store.delete(id);
+      req.onsuccess = resolve;
+      req.onerror = reject;
     });
   }
+
   function getAllRecords() {
     return new Promise(resolve => {
       const tx = db.transaction('records', 'readonly');
@@ -215,7 +236,62 @@
     });
   }
 
-  // ---------- UI Initialize ----------
+  function clearAllRecords() {
+    return new Promise(resolve => {
+      const tx = db.transaction('records', 'readwrite');
+      const store = tx.objectStore('records');
+      const req = store.clear();
+      req.onsuccess = resolve;
+    });
+  }
+
+  function addMultipleRecords(records) {
+    return new Promise(resolve => {
+      const tx = db.transaction('records', 'readwrite');
+      const store = tx.objectStore('records');
+      records.forEach(r => store.add(r));
+      tx.oncomplete = resolve;
+    });
+  }
+
+  // ฟอร์แมตตัวเลข
+  function formatNumber(num) {
+    return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // ---------- บีบอัดรูป ----------
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.src = e.target.result;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          const maxWidth = 800;
+          if (width > maxWidth) {
+            height = (height * maxWidth) / width;
+            width = maxWidth;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob((blob) => {
+            const reader2 = new FileReader();
+            reader2.onloadend = () => resolve(reader2.result);
+            reader2.readAsDataURL(blob);
+          }, 'image/jpeg', 0.6); // คุณภาพ 60%
+        };
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ---------- UI Init ----------
   window.onload = () => {
     setCurrentDateTime();
     renderTypeToggle();
@@ -223,24 +299,33 @@
     renderPaymentOptions();
     renderBankOptions();
     document.getElementById('receipt').addEventListener('change', previewReceipt);
+    // อัปเดตเวลาให้สดใหม่ทุก 60 วินาที
+    setInterval(() => {
+      if (document.getElementById('tab-add').classList.contains('active')) {
+        setCurrentDateTime();
+      }
+    }, 60000);
   };
 
   function setCurrentDateTime() {
     document.getElementById('datetime').value = new Date().toISOString().slice(0,16);
   }
 
-  // สลับแท็บ
   function switchTab(tab) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     if (tab === 'add') {
       document.getElementById('tab-add').classList.add('active');
       document.querySelector('.tab-btn:first-child').classList.add('active');
-      setCurrentDateTime();   // อัปเดตเวลาให้เป็นปัจจุบันทุกครั้งที่เปิดแท็บเพิ่ม
-    } else {
+      setCurrentDateTime();
+    } else if (tab === 'calendar') {
       document.getElementById('tab-calendar').classList.add('active');
-      document.querySelector('.tab-btn:last-child').classList.add('active');
+      document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
       renderCalendar();
+    } else if (tab === 'settings') {
+      document.getElementById('tab-settings').classList.add('active');
+      document.querySelector('.tab-btn:last-child').classList.add('active');
+      updateDbSize();
     }
   }
 
@@ -261,7 +346,6 @@
       expenseBtn.className = 'type-btn';
       renderCategories();
     };
-    // ตั้งค่าเริ่มต้น expense
     expenseBtn.click();
   }
 
@@ -270,7 +354,6 @@
     const container = document.getElementById('categoryContainer');
     container.innerHTML = '';
     const list = categories[currentType];
-    // ตรวจสอบว่า selectedCategory ยังอยู่ใน list ไหม
     if (!list.find(c => c.id === selectedCategory)) {
       selectedCategory = list[0].id;
     }
@@ -287,7 +370,7 @@
     });
   }
 
-  // ---------- ช่องทาง (เงินสด/บัตร/โอน) ----------
+  // ---------- ช่องทาง ----------
   function renderPaymentOptions() {
     const container = document.getElementById('paymentContainer');
     container.innerHTML = '';
@@ -304,23 +387,21 @@
         document.querySelectorAll('.pay-option').forEach(el => el.classList.remove('selected'));
         div.classList.add('selected');
         selectedPayment = p.id;
-        // แสดง/ซ่อนกลุ่มธนาคาร (จะให้แสดงเฉพาะตอนโอน หรือแสดงเสมอก็ได้)
-        document.getElementById('bankGroup').style.display = (p.id === 'transfer') ? 'block' : 'none';
+        document.getElementById('bankGroup').style.display = (p.id === 'credit' || p.id === 'transfer') ? 'block' : 'none';
       };
       container.appendChild(div);
     });
-    // เริ่มต้นซ่อนธนาคารถ้าไม่ใช่โอน
-    document.getElementById('bankGroup').style.display = (selectedPayment === 'transfer') ? 'block' : 'none';
+    document.getElementById('bankGroup').style.display = (selectedPayment === 'credit' || selectedPayment === 'transfer') ? 'block' : 'none';
   }
 
-  // ---------- ธนาคาร (ไอคอน) ----------
+  // ---------- ธนาคาร ----------
   function renderBankOptions() {
     const container = document.getElementById('bankContainer');
     container.innerHTML = '';
     banks.forEach(bank => {
       const div = document.createElement('div');
       div.className = 'bank-option' + (selectedBank === bank.id ? ' selected' : '');
-      div.innerHTML = `<div class="bank-code" style="background:${bank.color}; color:white; border-radius:50%; width:36px; height:36px; line-height:36px; text-align:center; margin-bottom:4px;">${bank.code.substring(0,2)}</div><span style="font-size:10px;">${bank.name}</span>`;
+      div.innerHTML = `<div class="bank-code" style="background:${bank.color};">${bank.code.substring(0,2)}</div><span style="font-size:10px;">${bank.name}</span>`;
       div.onclick = () => {
         document.querySelectorAll('.bank-option').forEach(el => el.classList.remove('selected'));
         div.classList.add('selected');
@@ -330,17 +411,14 @@
     });
   }
 
-  // ---------- รูปใบเสร็จ ----------
-  function previewReceipt() {
+  // ---------- รูปใบเสร็จ (บีบอัด) ----------
+  async function previewReceipt() {
     const file = document.getElementById('receipt').files[0];
     const preview = document.getElementById('preview');
     if (file) {
-      const reader = new FileReader();
-      reader.onload = e => {
-        preview.src = e.target.result;
-        preview.style.display = 'block';
-      };
-      reader.readAsDataURL(file);
+      const compressed = await compressImage(file);
+      preview.src = compressed;
+      preview.style.display = 'block';
     } else {
       preview.style.display = 'none';
     }
@@ -356,11 +434,7 @@
     const receiptFile = document.getElementById('receipt').files[0];
     let receiptBase64 = null;
     if (receiptFile) {
-      receiptBase64 = await new Promise(resolve => {
-        const reader = new FileReader();
-        reader.onload = e => resolve(e.target.result);
-        reader.readAsDataURL(receiptFile);
-      });
+      receiptBase64 = await compressImage(receiptFile); // บีบอัดก่อนเก็บ
     }
 
     const record = {
@@ -370,22 +444,22 @@
       category: selectedCategory,
       amount: parseFloat(amount),
       payment: selectedPayment,
-      bank: (selectedPayment === 'transfer') ? selectedBank : '',   // เก็บบัญชีธนาคารเมื่อโอน
+      bank: (selectedPayment === 'credit' || selectedPayment === 'transfer') ? selectedBank : '',
       note: document.getElementById('note').value,
       receipt: receiptBase64
     };
 
     await addRecord(record);
     alert('บันทึกเรียบร้อย');
-    // รีเซ็ตฟอร์มบางส่วน
     document.getElementById('amount').value = '';
     document.getElementById('note').value = '';
     document.getElementById('receipt').value = '';
     document.getElementById('preview').style.display = 'none';
     setCurrentDateTime();
+    updateDbSize();
   }
 
-  // ---------- ปฏิทิน (เหมือนเดิม) ----------
+  // ---------- ปฏิทิน ----------
   let currentMonth = new Date().getMonth();
   let currentYear = new Date().getFullYear();
   let selectedDate = new Date().toISOString().split('T')[0];
@@ -438,7 +512,7 @@
 
   async function showDayRecords(dateStr) {
     const container = document.getElementById('dayRecords');
-    const records = await getRecordsByDate(dateStr);
+    const records = (await getAllRecords()).filter(r => r.date === dateStr);
     const thaiDate = new Date(dateStr).toLocaleDateString('th-TH', {year:'numeric',month:'long',day:'numeric'});
     if (records.length === 0) {
       container.innerHTML = `<p style="text-align:center;color:#888;">ไม่มีรายการในวันที่ ${thaiDate}</p>`;
@@ -447,17 +521,28 @@
     let html = `<h3>${thaiDate}</h3>`;
     records.forEach(r => {
       const cat = categories[r.type] ? categories[r.type].find(c => c.id === r.category) : null;
+      const bankInfo = banks.find(b => b.id === r.bank);
       html += `
-        <div class="record-item">
+        <div class="record-item" data-id="${r.id}">
           <div class="details">
-            <div>${cat ? cat.icon : ''} ${cat ? cat.name : ''} - ${r.type==='income'?'+':'-'}${r.amount.toFixed(2)}</div>
-            <small>${new Date(r.datetime).toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'})} | ${r.payment} ${r.bank ? '| '+r.bank : ''} ${r.note ? '| '+r.note : ''}</small>
+            <div>${cat ? cat.icon : ''} ${cat ? cat.name : ''} - ${r.type==='income'?'+':'-'}${formatNumber(r.amount)}</div>
+            <small>${new Date(r.datetime).toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'})} | ${r.payment} ${bankInfo ? '| '+bankInfo.code : ''} ${r.note ? '| '+r.note : ''}</small>
           </div>
           ${r.receipt ? `<img src="${r.receipt}" onclick="window.open(this.src)">` : ''}
+          <button class="btn-delete" onclick="deleteRecordAndRefresh(${r.id})">🗑️</button>
         </div>
       `;
     });
     container.innerHTML = html;
+  }
+
+  async function deleteRecordAndRefresh(id) {
+    if (confirm('ต้องการลบรายการนี้ใช่หรือไม่?')) {
+      await deleteRecord(id);
+      showDayRecords(selectedDate);
+      renderCalendar();
+      updateDbSize();
+    }
   }
 
   function changeMonth(delta) {
@@ -465,6 +550,56 @@
     if (currentMonth > 11) { currentMonth = 0; currentYear++; }
     else if (currentMonth < 0) { currentMonth = 11; currentYear--; }
     renderCalendar();
+  }
+
+  // ---------- ตั้งค่า: Export/Import & ขนาดฐานข้อมูล ----------
+  async function updateDbSize() {
+    const sizeEl = document.getElementById('dbSize');
+    if (!db) { sizeEl.textContent = 'ฐานข้อมูลยังไม่พร้อม'; return; }
+    try {
+      const estimate = await navigator.storage.estimate();
+      const usageMB = (estimate.usage / (1024 * 1024)).toFixed(2);
+      sizeEl.textContent = `ขนาดฐานข้อมูลโดยประมาณ: ${usageMB} MB`;
+    } catch (e) {
+      sizeEl.textContent = 'ไม่สามารถคำนวณขนาดได้';
+    }
+  }
+
+  async function exportData() {
+    const records = await getAllRecords();
+    if (records.length === 0) return alert('ไม่มีข้อมูลให้ส่งออก');
+    const json = JSON.stringify(records, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wallet-backup-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    alert('ส่งออกข้อมูลเรียบร้อย');
+  }
+
+  async function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const records = JSON.parse(e.target.result);
+        if (!Array.isArray(records)) throw new Error('รูปแบบไม่ถูกต้อง');
+        if (!confirm(`กำลังนำเข้าข้อมูล ${records.length} รายการ ข้อมูลเดิมจะถูกลบออกก่อน ดำเนินการต่อ?`)) return;
+        await clearAllRecords();
+        await addMultipleRecords(records);
+        alert('นำเข้าข้อมูลสำเร็จ');
+        updateDbSize();
+        renderCalendar();
+      } catch (err) {
+        alert('ไฟล์ไม่ถูกต้อง: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
   }
 </script>
 </body>
