@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>บันทึกรายรับรายจ่าย</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="My Wallet">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2331/2331970.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f5f5f5; color: #333; }
+    .app { max-width: 480px; margin: 0 auto; padding: 16px; background: #fff; min-height: 100vh; }
+    h1 { text-align: center; font-size: 1.5em; margin-bottom: 16px; }
+    .tabs { display: flex; margin-bottom: 16px; }
+    .tab-btn { flex: 1; padding: 12px; border: none; background: #eee; font-size: 16px; cursor: pointer; }
+    .tab-btn.active { background: #4CAF50; color: white; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Form */
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-weight: bold; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+    .category-icons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cat-option { display: flex; flex-direction: column; align-items: center; width: 70px; padding: 8px; border: 2px solid transparent; border-radius: 12px; cursor: pointer; font-size: 12px; text-align: center; }
+    .cat-option.selected { border-color: #4CAF50; background: #e8f5e9; }
+    .cat-option i { font-size: 28px; margin-bottom: 4px; }
+
+    button { background: #4CAF50; color: white; border: none; padding: 14px; border-radius: 8px; font-size: 18px; cursor: pointer; width: 100%; margin-top: 8px; }
+
+    /* ปฏิทิน */
+    .calendar { margin-top: 20px; }
+    .month-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .month-header button { background: none; border: none; font-size: 20px; cursor: pointer; width: auto; padding: 8px; }
+    .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .day { padding: 10px; border-radius: 8px; cursor: pointer; position: relative; }
+    .day.today { background: #e0f2f1; }
+    .day.has-record { font-weight: bold; background: #c8e6c9; }
+    .day.selected { background: #4CAF50; color: white; }
+
+    /* รายการในวันที่เลือก */
+    .day-records { margin-top: 16px; }
+    .record-item { background: #fafafa; border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .record-item .details { flex: 1; }
+    .record-item img { max-width: 80px; max-height: 80px; border-radius: 6px; margin-left: 12px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>💰 บันทึกรายรับรายจ่าย</h1>
+  
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('add')">➕ เพิ่มรายการ</button>
+    <button class="tab-btn" onclick="switchTab('calendar')">📅 ปฏิทิน</button>
+  </div>
+
+  <!-- Tab เพิ่มรายการ -->
+  <div id="tab-add" class="tab-content active">
+    <div class="form-group">
+      <label>วันที่ / เวลา</label>
+      <input type="datetime-local" id="datetime" required>
+    </div>
+    <div class="form-group">
+      <label>ประเภท</label>
+      <select id="type">
+        <option value="expense">รายจ่าย</option>
+        <option value="income">รายรับ</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>หมวดหมู่</label>
+      <div class="category-icons" id="categoryContainer"></div>
+    </div>
+    <div class="form-group">
+      <label>จำนวนเงิน</label>
+      <input type="number" id="amount" placeholder="0.00" step="0.01" required>
+    </div>
+    <div class="form-group">
+      <label>ช่องทาง</label>
+      <select id="payment">
+        <option value="cash">เงินสด</option>
+        <option value="credit">บัตรเครดิต</option>
+        <option value="bank-scb">ธ.ไทยพาณิชย์</option>
+        <option value="bank-kbank">ธ.กสิกรไทย</option>
+        <option value="bank-bbl">ธ.กรุงเทพ</option>
+        <option value="bank-krungsri">ธ.กรุงศรี</option>
+        <option value="other">อื่นๆ</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>หมายเหตุ</label>
+      <textarea id="note" rows="2" placeholder="หมายเหตุ..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>รูปใบเสร็จ</label>
+      <input type="file" id="receipt" accept="image/*" capture="environment">
+      <img id="preview" style="max-width:100px; display:none; margin-top:8px;">
+    </div>
+    <button onclick="saveRecord()">💾 บันทึก</button>
+  </div>
+
+  <!-- Tab ปฏิทิน -->
+  <div id="tab-calendar" class="tab-content">
+    <div class="calendar">
+      <div class="month-header">
+        <button onclick="changeMonth(-1)">◀</button>
+        <span id="monthYear"></span>
+        <button onclick="changeMonth(1)">▶</button>
+      </div>
+      <div class="days-grid" id="daysGrid"></div>
+    </div>
+    <div class="day-records" id="dayRecords"></div>
+  </div>
+</div>
+
+<script>
+  // ---------- ตั้งค่าหมวดหมู่พร้อมไอคอน (emoji) ----------
+  const categories = {
+    expense: [
+      { id: 'food', icon: '🍔', name: 'อาหาร' },
+      { id: 'transport', icon: '🚗', name: 'เดินทาง' },
+      { id: 'shopping', icon: '🛍️', name: 'ช้อปปิ้ง' },
+      { id: 'bill', icon: '📄', name: 'บิล/ค่าน้ำไฟ' },
+      { id: 'health', icon: '💊', name: 'สุขภาพ' },
+      { id: 'entertain', icon: '🎮', name: 'บันเทิง' },
+      { id: 'other', icon: '📦', name: 'อื่นๆ' }
+    ],
+    income: [
+      { id: 'salary', icon: '💵', name: 'เงินเดือน' },
+      { id: 'freelance', icon: '💻', name: 'ฟรีแลนซ์' },
+      { id: 'gift', icon: '🎁', name: 'ของขวัญ' },
+      { id: 'other', icon: '📦', name: 'อื่นๆ' }
+    ]
+  };
+
+  let currentType = 'expense';
+  let selectedCategory = categories.expense[0].id;
+
+  // ---------- IndexedDB ----------
+  const dbName = 'walletDB';
+  let db;
+  const request = indexedDB.open(dbName, 1);
+  request.onupgradeneeded = e => {
+    db = e.target.result;
+    if (!db.objectStoreNames.contains('records')) {
+      db.createObjectStore('records', { keyPath: 'id', autoIncrement: true });
+    }
+  };
+  request.onsuccess = e => { db = e.target.result; renderCalendar(); };
+  request.onerror = e => console.error(e);
+
+  function addRecord(record) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('records', 'readwrite');
+      const store = tx.objectStore('records');
+      const req = store.add(record);
+      req.onsuccess = resolve;
+      req.onerror = reject;
+    });
+  }
+
+  function getRecordsByDate(dateStr) {
+    return new Promise(resolve => {
+      const tx = db.transaction('records', 'readonly');
+      const store = tx.objectStore('records');
+      const all = store.getAll();
+      all.onsuccess = () => {
+        const filtered = all.result.filter(r => r.date === dateStr);
+        resolve(filtered);
+      };
+    });
+  }
+
+  function getAllRecords() {
+    return new Promise(resolve => {
+      const tx = db.transaction('records', 'readonly');
+      const store = tx.objectStore('records');
+      const req = store.getAll();
+      req.onsuccess = () => resolve(req.result);
+    });
+  }
+
+  // ---------- UI Logic ----------
+  window.onload = () => {
+    document.getElementById('datetime').value = new Date().toISOString().slice(0,16);
+    renderCategories();
+    document.getElementById('type').addEventListener('change', function(e) {
+      currentType = e.target.value;
+      renderCategories();
+    });
+    document.getElementById('receipt').addEventListener('change', previewReceipt);
+  };
+
+  function renderCategories() {
+    const container = document.getElementById('categoryContainer');
+    container.innerHTML = '';
+    const list = categories[currentType];
+    list.forEach(cat => {
+      const div = document.createElement('div');
+      div.className = 'cat-option' + (cat.id === selectedCategory ? ' selected' : '');
+      div.innerHTML = `<i>${cat.icon}</i><span>${cat.name}</span>`;
+      div.onclick = () => {
+        document.querySelectorAll('.cat-option').forEach(el => el.classList.remove('selected'));
+        div.classList.add('selected');
+        selectedCategory = cat.id;
+      };
+      container.appendChild(div);
+    });
+    // set default if not in list
+    if (!list.find(c => c.id === selectedCategory)) {
+      selectedCategory = list[0].id;
+      container.querySelector('.cat-option').classList.add('selected');
+    }
+  }
+
+  function previewReceipt() {
+    const file = document.getElementById('receipt').files[0];
+    const preview = document.getElementById('preview');
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        preview.src = e.target.result;
+        preview.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    } else {
+      preview.style.display = 'none';
+    }
+  }
+
+  async function saveRecord() {
+    const datetime = document.getElementById('datetime').value;
+    const amount = document.getElementById('amount').value;
+    if (!datetime || !amount) return alert('กรุณากรอกวันที่และจำนวนเงิน');
+    
+    const date = datetime.split('T')[0]; // yyyy-mm-dd
+    const receiptFile = document.getElementById('receipt').files[0];
+    let receiptBase64 = null;
+    if (receiptFile) {
+      receiptBase64 = await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.readAsDataURL(receiptFile);
+      });
+    }
+
+    const record = {
+      datetime: datetime,
+      date: date,
+      type: document.getElementById('type').value,
+      category: selectedCategory,
+      amount: parseFloat(amount),
+      payment: document.getElementById('payment').value,
+      note: document.getElementById('note').value,
+      receipt: receiptBase64
+    };
+
+    await addRecord(record);
+    alert('บันทึกเรียบร้อย');
+    // reset form
+    document.getElementById('amount').value = '';
+    document.getElementById('note').value = '';
+    document.getElementById('receipt').value = '';
+    document.getElementById('preview').style.display = 'none';
+    document.getElementById('datetime').value = new Date().toISOString().slice(0,16);
+  }
+
+  // ---------- ปฏิทิน ----------
+  let currentMonth = new Date().getMonth();
+  let currentYear = new Date().getFullYear();
+  let selectedDate = new Date().toISOString().split('T')[0];
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    if (tab === 'add') {
+      document.getElementById('tab-add').classList.add('active');
+      document.querySelector('.tab-btn:first-child').classList.add('active');
+    } else {
+      document.getElementById('tab-calendar').classList.add('active');
+      document.querySelector('.tab-btn:last-child').classList.add('active');
+      renderCalendar();
+    }
+  }
+
+  async function renderCalendar() {
+    const monthYearEl = document.getElementById('monthYear');
+    const daysGrid = document.getElementById('daysGrid');
+    const thaiMonths = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+    monthYearEl.textContent = `${thaiMonths[currentMonth]} ${currentYear}`;
+
+    const firstDay = new Date(currentYear, currentMonth, 1).getDay(); // 0=Sun
+    const daysInMonth = new Date(currentYear, currentMonth+1, 0).getDate();
+    
+    daysGrid.innerHTML = '';
+    const dayNames = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+    dayNames.forEach(d => {
+      const div = document.createElement('div');
+      div.style.fontWeight = 'bold';
+      div.textContent = d;
+      daysGrid.appendChild(div);
+    });
+
+    // fill blanks
+    for (let i=0; i<firstDay; i++) {
+      daysGrid.appendChild(document.createElement('div'));
+    }
+
+    const allRecords = await getAllRecords();
+    const dateCountMap = {};
+    allRecords.forEach(r => {
+      dateCountMap[r.date] = (dateCountMap[r.date] || 0) + 1;
+    });
+
+    for (let d=1; d<=daysInMonth; d++) {
+      const dateStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const div = document.createElement('div');
+      div.className = 'day';
+      div.textContent = d;
+      if (dateStr === new Date().toISOString().split('T')[0]) div.classList.add('today');
+      if (dateCountMap[dateStr]) div.classList.add('has-record');
+      if (dateStr === selectedDate) div.classList.add('selected');
+      div.onclick = async () => {
+        selectedDate = dateStr;
+        renderCalendar();
+        showDayRecords(dateStr);
+      };
+      daysGrid.appendChild(div);
+    }
+    // show records of selected date
+    showDayRecords(selectedDate);
+  }
+
+  async function showDayRecords(dateStr) {
+    const container = document.getElementById('dayRecords');
+    const records = await getRecordsByDate(dateStr);
+    const thaiDate = new Date(dateStr).toLocaleDateString('th-TH', {year:'numeric',month:'long',day:'numeric'});
+    if (records.length === 0) {
+      container.innerHTML = `<p style="text-align:center;color:#888;">ไม่มีรายการในวันที่ ${thaiDate}</p>`;
+      return;
+    }
+    let html = `<h3>${thaiDate}</h3>`;
+    records.forEach(r => {
+      const cat = categories[r.type].find(c => c.id === r.category);
+      html += `
+        <div class="record-item">
+          <div class="details">
+            <div>${cat ? cat.icon : ''} ${cat ? cat.name : ''} - ${r.type==='income'?'+':'-'}${r.amount.toFixed(2)}</div>
+            <small>${new Date(r.datetime).toLocaleTimeString('th-TH', {hour:'2-digit',minute:'2-digit'})} | ${r.payment} ${r.note ? '| '+r.note : ''}</small>
+          </div>
+          ${r.receipt ? `<img src="${r.receipt}" onclick="window.open(this.src)">` : ''}
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  }
+
+  function changeMonth(delta) {
+    currentMonth += delta;
+    if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+    else if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+    renderCalendar();
+  }
+</script>
+</body>
+</html>
